@@ -1,0 +1,43 @@
+Timer unit: 1e-09 s
+
+Total time: 0.0600714 s
+File: /home/eleonora/Scrivania/sissa/exam_dev_tools/src/attractor_analysis/analysis.py
+Function: get_parameters at line 508
+
+Line #      Hits         Time  Per Hit   % Time  Line Contents
+==============================================================
+   508                                               @profile_resources(log_dir="logs/analyzer")
+   509                                               @profile_to_logs(log_dir="logs/line_profiles")
+   510                                               def get_parameters(self, burn_in: int = 0) -> Tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+   511                                                   """Get posterior parameter estimates after burn-in, including averaged latent states.
+   512                                                   
+   513                                                   Args:
+   514                                                       burn_in: Number of initial samples to discard
+   515                                                       
+   516                                                   Returns:
+   517                                                       Tuple of (M, A_hat, Q, z) where:
+   518                                                       - M: Posterior mean of observation matrices
+   519                                                       - A_hat: Posterior mean of dynamics matrices
+   520                                                       - Q: Posterior mean of noise covariance matrices
+   521                                                       - z: Averaged latent state sequence after burn-in
+   522                                                   """
+   523                                                       # Calculate parameter means
+   524         1     355840.0 355840.0      0.6          M = np.mean(self.M_inf[burn_in:], axis=0)
+   525         1      66668.0  66668.0      0.1          A_hat = np.mean(self.A_hat_inf[burn_in:], axis=0)
+   526         1      46833.0  46833.0      0.1          Q = np.mean(self.Q_inf[burn_in:], axis=0)
+   527                                                   
+   528                                                   # Calculate most likely latent states by taking mode across samples
+   529         1       7604.0   7604.0      0.0          if hasattr(self, 'z_inf') and len(self.z_inf) > 0:
+   530                                                       # Stack all z samples after burn-in
+   531         1     227263.0 227263.0      0.4              z_samples = np.array(self.z_inf[burn_in:])
+   532                                                       
+   533                                                       # For each time point, find the most frequent state across samples
+   534         1      73865.0  73865.0      0.1              z_mode = np.zeros(z_samples.shape[1], dtype=int)
+   535     10001    2893580.0    289.3      4.8              for t in range(z_samples.shape[1]):
+   536     10000   19719310.0   1971.9     32.8                  counts = np.bincount(z_samples[:, t])
+   537     10000   36679931.0   3668.0     61.1                  z_mode[t] = np.argmax(counts)
+   538                                                   else:
+   539                                                       z_mode = np.array([])
+   540                                                   
+   541         1        529.0    529.0      0.0          return M, A_hat, Q, z_mode
+

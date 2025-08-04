@@ -1,0 +1,31 @@
+Timer unit: 1e-09 s
+
+Total time: 5.062e-05 s
+File: /home/eleonora/Scrivania/sissa/exam_dev_tools/src/attractor_analysis/analysis.py
+Function: _gibbs_step at line 205
+
+Line #      Hits         Time  Per Hit   % Time  Line Contents
+==============================================================
+   205                                               @profile_resources(log_dir="logs/analyzer")
+   206                                               @profile_to_logs(log_dir="logs/line_profiles")
+   207                                               def _gibbs_step(self, y: np.ndarray, l: int) -> None:
+   208                                                   """Single Gibbs sampling step.
+   209                                                   
+   210                                                   Args:
+   211                                                       y: Observation data
+   212                                                       l: Current iteration index
+   213                                                   """
+   214                                                   # Update latent states z
+   215         1      15813.0  15813.0     31.2          self.z_inf[l+1] = self._message_passing_method(
+   216         1      21079.0  21079.0     41.6              self.M_inf[l], 
+   217         1       9967.0   9967.0     19.7              self.A_hat_inf[l], 
+   218         1       3422.0   3422.0      6.8              self.Q_inf[l], 
+   219         1        339.0    339.0      0.7              y
+   220                                                   )
+   221                                                   
+   222                                                   # Update transition matrix M
+   223                                                   self._update_transition_matrix(l)
+   224                                                   
+   225                                                   # Update model parameters A_hat and Q
+   226                                                   self._update_parameters(y, l)
+

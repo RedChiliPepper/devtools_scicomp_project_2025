@@ -1,0 +1,31 @@
+Timer unit: 1e-09 s
+
+Total time: 0.00278404 s
+File: /home/eleonora/anaconda3/envs/py3.8test/lib/python3.8/site-packages/attractor_analysis/utils.py
+Function: read_config at line 60
+
+Line #      Hits         Time  Per Hit   % Time  Line Contents
+==============================================================
+    60                                           @profile_to_logs(log_dir="logs/line_profiles")
+    61                                           def read_config(file):
+    62                                               """Read YAML configuration file"""
+    63         1      35741.0  35741.0      1.3      filepath = Path(file)
+    64                                               
+    65                                               # Check if file exists as-is
+    66         1      25656.0  25656.0      0.9      if filepath.exists():
+    67                                                   with open(filepath, 'r') as stream:
+    68                                                       return yaml.safe_load(stream)
+    69                                               
+    70                                               # Check if file exists with .yaml extension
+    71         1      17460.0  17460.0      0.6      filepath_yaml = filepath.with_suffix('.yaml')
+    72         1      12729.0  12729.0      0.5      if filepath_yaml.exists():
+    73         1      30259.0  30259.0      1.1          with open(filepath_yaml, 'r') as stream:
+    74         1    2662193.0 2.66e+06     95.6              return yaml.safe_load(stream)
+    75                                               
+    76                                               # If neither exists
+    77                                               raise FileNotFoundError(
+    78                                                   f"Config file not found at either:\n"
+    79                                                   f"1. {filepath}\n"
+    80                                                   f"2. {filepath_yaml}"
+    81                                               )
+

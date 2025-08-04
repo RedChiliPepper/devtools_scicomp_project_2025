@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 
 [project]
-name = "pyclassify"
+name = "attractor_analysis"
 version = "0.0.1"
 description = "devtools_scicomp"
 readme = "README.md"
@@ -15,10 +15,29 @@ dynamic = ["dependencies"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
-exclude = ["scripts", "tests", "shell", "experiments"]
+exclude = ["scripts", "test", "shell", "experiments"]
 
 [tool.setuptools.dynamic]
 dependencies = { file = ["requirements.txt"] }
 
 [project.optional-dependencies]
-test = ["pytest"]
+test = [
+    "pytest",
+    "pytest-cov",
+    "codecov"
+]
+docs = [
+    "sphinx>=5.0",
+    "sphinx-rtd-theme",
+    "myst-parser",
+    "sphinx-autoapi"
+]
+all = [
+    "pytest",
+    "pytest-cov",
+    "codecov",
+    "sphinx>=5.0",
+    "sphinx-rtd-theme",
+    "myst-parser",
+    "sphinx-autoapi"
+]

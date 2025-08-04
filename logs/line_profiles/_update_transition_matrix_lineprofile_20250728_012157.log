@@ -1,0 +1,30 @@
+Timer unit: 1e-09 s
+
+Total time: 0.0011227 s
+File: /home/eleonora/anaconda3/envs/py3.8test/lib/python3.8/site-packages/attractor_analysis/analysis.py
+Function: _update_transition_matrix at line 415
+
+Line #      Hits         Time  Per Hit   % Time  Line Contents
+==============================================================
+   415                                               @profile_resources(log_dir="logs/analyzer")
+   416                                               @profile_to_logs(log_dir="logs/line_profiles")
+   417                                               def _update_transition_matrix(self, l: int) -> None:
+   418                                                   """Update transition matrix M using Dirichlet priors.
+   419                                                   
+   420                                                   Args:
+   421                                                       l: Current iteration index
+   422                                                   """
+   423                                                   # Count transitions
+   424         1      80001.0  80001.0      7.1          chi = np.zeros((self.K, self.K))
+   425       100     100642.0   1006.4      9.0          for t in range(len(self.z_inf[l+1])-1):
+   426        99     131328.0   1326.5     11.7              k = self.z_inf[l+1,t]
+   427        99     126623.0   1279.0     11.3              j = self.z_inf[l+1,t+1]
+   428        99     163986.0   1656.4     14.6              chi[k,j] += 1
+   429                                                   
+   430                                                   # Update Dirichlet parameters
+   431         1      58960.0  58960.0      5.3          self.alpha_inf[l+1] += chi
+   432                                                   
+   433                                                   # Sample new transition matrix
+   434         4       8500.0   2125.0      0.8          for k in range(self.K):
+   435         3     452656.0 150885.3     40.3              self.M_inf[l+1,k] = np.random.dirichlet(self.alpha_inf[l+1,k])
+

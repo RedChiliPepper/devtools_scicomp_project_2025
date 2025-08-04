@@ -1,0 +1,31 @@
+Timer unit: 1e-09 s
+
+Total time: 1.11142 s
+File: /home/eleonora/anaconda3/envs/py3.8test/lib/python3.8/site-packages/attractor_analysis/analysis.py
+Function: _gibbs_step at line 205
+
+Line #      Hits         Time  Per Hit   % Time  Line Contents
+==============================================================
+   205                                               @profile_resources(log_dir="logs/analyzer")
+   206                                               @profile_to_logs(log_dir="logs/line_profiles")
+   207                                               def _gibbs_step(self, y: np.ndarray, l: int) -> None:
+   208                                                   """Single Gibbs sampling step.
+   209                                                   
+   210                                                   Args:
+   211                                                       y: Observation data
+   212                                                       l: Current iteration index
+   213                                                   """
+   214                                                   # Update latent states z
+   215         2  709004478.0 3.55e+08     63.8          self.z_inf[l+1] = self._message_passing_method(
+   216         1      19193.0  19193.0      0.0              self.M_inf[l], 
+   217         1       9290.0   9290.0      0.0              self.A_hat_inf[l], 
+   218         1       5702.0   5702.0      0.0              self.Q_inf[l], 
+   219         1        504.0    504.0      0.0              y
+   220                                                   )
+   221                                                   
+   222                                                   # Update transition matrix M
+   223         1   83849055.0 8.38e+07      7.5          self._update_transition_matrix(l)
+   224                                                   
+   225                                                   # Update model parameters A_hat and Q
+   226         1  318531872.0 3.19e+08     28.7          self._update_parameters(y, l)
+

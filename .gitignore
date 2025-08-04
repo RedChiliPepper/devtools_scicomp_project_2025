@@ -173,5 +173,9 @@ cython_debug/
 # PyPI configuration file
 .pypirc
 
+# Data files
+*.npy
+*.csv
 *.dat
 *.data
+data/

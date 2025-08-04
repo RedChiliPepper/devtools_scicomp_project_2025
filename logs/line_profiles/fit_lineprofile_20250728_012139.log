@@ -1,0 +1,62 @@
+Timer unit: 1e-09 s
+
+Total time: 10.3078 s
+File: /home/eleonora/anaconda3/envs/py3.8test/lib/python3.8/site-packages/attractor_analysis/analysis.py
+Function: fit at line 151
+
+Line #      Hits         Time  Per Hit   % Time  Line Contents
+==============================================================
+   151                                               @profile_resources(log_dir="logs/analyzer")
+   152                                               @profile_to_logs(log_dir="logs/line_profiles")    
+   153                                               def fit(self, y: np.ndarray, L: int = 100, random_seed: Optional[int] = None) -> None:
+   154                                                   """Run Gibbs sampling inference.
+   155                                                   
+   156                                                   Args:
+   157                                                       y: Observation data of shape (T, N)
+   158                                                       L: Number of Gibbs iterations
+   159                                                       random_seed: Optional random seed for reproducibility
+   160                                                   """
+   161         1       7036.0   7036.0      0.0          if random_seed is not None:
+   162         1     174832.0 174832.0      0.0              np.random.seed(random_seed)
+   163                                                       
+   164         1       4578.0   4578.0      0.0          T = y.shape[0]
+   165         1     219523.0 219523.0      0.0          self.initialize_priors()
+   166                                                   
+   167                                                   # Initialize variables
+   168         1      25475.0  25475.0      0.0          self.z_inf = np.zeros((L, T), dtype=int)
+   169         1      13798.0  13798.0      0.0          self.M_inf = np.zeros((L, self.K, self.K))
+   170         1      21551.0  21551.0      0.0          self.A_hat_inf = np.zeros((L, self.K, self.N, self.N+1))
+   171         1       4686.0   4686.0      0.0          self.Q_inf = np.zeros((L, self.K, self.N, self.N))
+   172         1      94233.0  94233.0      0.0          self.alpha_inf = np.ones((L, self.K, self.K))
+   173                                                   
+   174                                                   # Initial values
+   175         1     171025.0 171025.0      0.0          self.z_inf[0] = np.random.randint(self.K, size=T)
+   176         1     322752.0 322752.0      0.0          self.M_inf[0] = np.stack([np.random.dirichlet([1]*self.K) for _ in range(self.K)])
+   177         1      29260.0  29260.0      0.0          self.A_hat_inf[0] = np.random.randn(self.K, self.N, self.N+1)
+   178         1     179286.0 179286.0      0.0          self.Q_inf[0] = np.stack([0.0001*np.eye(self.N) for _ in range(self.K)])
+   179                                                   
+   180                                                   # Gibbs sampling
+   181         2    1154242.0 577121.0      0.0          pbar = tqdm(total=L-1, 
+   182         1        538.0    538.0      0.0                  desc="Gibbs Sampling",
+   183         1       3337.0   3337.0      0.0                  bar_format="{l_bar}{bar}| {n_fmt}/{total_fmt} [{elapsed}<{remaining}, {rate_fmt}{postfix}]")
+   184                                               
+   185         1        641.0    641.0      0.0          iter_times = []
+   186         1       4381.0   4381.0      0.0          start_time = time.time()
+   187        10      13774.0   1377.4      0.0          for l in range(L-1):
+   188         9      13819.0   1535.4      0.0              start_iter = time.time()
+   189         9     1.03e+10 1.14e+09     99.9              self._gibbs_step(y, l)
+   190         9      59357.0   6595.2      0.0              iter_time = time.time() - start_iter
+   191         9      24530.0   2725.6      0.0              iter_times.append(iter_time)
+   192                                                       
+   193                                                       # Update progress bar
+   194         9     977667.0 108629.7      0.0              avg_time = np.mean(iter_times[-10:])  # Moving average of last 10 iters
+   195         9    4930897.0 547877.4      0.0              pbar.set_postfix({"avg_iter": f"{avg_time:.2f}s"})
+   196         9    3386117.0 376235.2      0.0              pbar.update(1)
+   197                                                   
+   198         1     531561.0 531561.0      0.0          pbar.close()
+   199                                                   
+   200         1       1998.0   1998.0      0.0          total_time = time.time() - start_time
+   201         1      48351.0  48351.0      0.0          print(f"\nCompleted {L} iterations in {total_time:.2f} seconds")
+   202         1      24365.0  24365.0      0.0          print(f"Fastest iter: {min(iter_times):.4f}s | Slowest iter: {max(iter_times):.4f}s")
+   203         1     107232.0 107232.0      0.0          print(f"Average iter time: {np.mean(iter_times):.4f}s")
+

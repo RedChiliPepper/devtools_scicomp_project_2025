@@ -1,0 +1,31 @@
+Timer unit: 1e-09 s
+
+Total time: 0.00777851 s
+File: /home/eleonora/Scrivania/sissa/exam_dev_tools/src/attractor_analysis/utils.py
+Function: read_config at line 54
+
+Line #      Hits         Time  Per Hit   % Time  Line Contents
+==============================================================
+    54                                           @profile_to_logs(log_dir="logs/line_profiles")
+    55                                           def read_config(file):
+    56                                               """Read YAML configuration file"""
+    57         1      32791.0  32791.0      0.4      filepath = Path(file)
+    58                                               
+    59                                               # Check if file exists as-is
+    60         1      15511.0  15511.0      0.2      if filepath.exists():
+    61         2      44462.0  22231.0      0.6          with open(filepath, 'r') as stream:
+    62         1    7685749.0    8e+06     98.8              return yaml.safe_load(stream)
+    63                                               
+    64                                               # Check if file exists with .yaml extension
+    65                                               filepath_yaml = filepath.with_suffix('.yaml')
+    66                                               if filepath_yaml.exists():
+    67                                                   with open(filepath_yaml, 'r') as stream:
+    68                                                       return yaml.safe_load(stream)
+    69                                               
+    70                                               # If neither exists
+    71                                               raise FileNotFoundError(
+    72                                                   f"Config file not found at either:\n"
+    73                                                   f"1. {filepath}\n"
+    74                                                   f"2. {filepath_yaml}"
+    75                                               )
+

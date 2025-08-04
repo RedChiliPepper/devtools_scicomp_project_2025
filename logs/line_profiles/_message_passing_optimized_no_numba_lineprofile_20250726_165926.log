@@ -1,0 +1,108 @@
+Timer unit: 1e-09 s
+
+Total time: 20.9978 s
+File: /home/eleonora/Scrivania/sissa/exam_dev_tools/src/attractor_analysis/analysis.py
+Function: _message_passing_optimized_no_numba at line 315
+
+Line #      Hits         Time  Per Hit   % Time  Line Contents
+==============================================================
+   315                                               @profile_resources(log_dir="logs/analyzer")
+   316                                               @profile_to_logs(log_dir="logs/line_profiles")
+   317                                               def _message_passing_optimized_no_numba(self,
+   318                                                              M: np.ndarray,
+   319                                                              A_hat: np.ndarray, 
+   320                                                              Q: np.ndarray, 
+   321                                                              y: np.ndarray) -> np.ndarray:
+   322                                           
+   323         1      16133.0  16133.0      0.0          T = y.shape[0]        # Time steps from observation data
+   324         1      53421.0  53421.0      0.0          log_m = [np.zeros(self.K)]
+   325                                                   
+   326                                                   # Constants
+   327         1      34795.0  34795.0      0.0          log_2pi = math.log(2 * math.pi)
+   328         1       4626.0   4626.0      0.0          half_log_2pi = 0.5 * log_2pi * self.N
+   329                                                   
+   330                                                   # Pre-allocate arrays
+   331         1       3524.0   3524.0      0.0          y_hat = np.empty(self.N + 1)
+   332         1       9462.0   9462.0      0.0          y_hat[0] = 1.0
+   333                                                   
+   334     10000    3773137.0    377.3      0.0          for t in range(T-1, 0, -1):
+   335                                                       # Prepare y_hat
+   336      9999   32588955.0   3259.2      0.2              y_hat[1:] = y[t-1]
+   337      9999   32952251.0   3295.6      0.2              somm = np.zeros((self.K, self.K))
+   338      9999   10572508.0   1057.4      0.1              m_t = np.zeros(self.K)
+   339                                                       
+   340     49995   24877337.0    497.6      0.1              for k in range(self.K):
+   341    199980  124839470.0    624.3      0.6                  for j in range(self.K):
+   342                                                               # Manual MVN logpdf computation
+   343    159984  140662248.0    879.2      0.7                      Q_j = Q[j]
+   344    159984 1034119644.0   6463.9      4.9                      x = y[t] - np.dot(A_hat[j], y_hat)
+   345                                                               
+   346                                                               # Cholesky decomposition
+   347    159984   51353194.0    321.0      0.2                      try:
+   348    159984 4595855397.0  28727.0     21.9                          L = np.linalg.cholesky(Q_j)
+   349                                                               except:
+   350                                                                   # Handle non-positive definite matrices
+   351                                                                   L = np.linalg.cholesky(Q_j + 1e-6 * np.eye(self.N))
+   352                                                               
+   353                                                               # Solve L*y = x
+   354    159984 4953375339.0  30961.7     23.6                      sol = np.linalg.solve(L, x)
+   355                                                               
+   356                                                               # Compute quadratic form and logdet
+   357    159984  627798805.0   3924.1      3.0                      quad_form = np.dot(sol, sol)
+   358    159984 3584987078.0  22408.4     17.1                      logdet = 2.0 * np.sum(np.log(np.diag(L)))
+   359                                                               
+   360                                                               # Compute logpdf
+   361    159984  184862412.0   1155.5      0.9                      log_pdf = -0.5 * quad_form - 0.5 * logdet - half_log_2pi
+   362                                                               
+   363                                                               # Update somm
+   364    159984  581504558.0   3634.8      2.8                      somm[k,j] = math.log(M[k,j]) + log_pdf + log_m[T-1-t][j]
+   365                                                       
+   366                                                       # Compute logsumexp for each row
+   367     49995   33671144.0    673.5      0.2              for k in range(self.K):
+   368     39996  487573478.0  12190.6      2.3                  max_val = np.max(somm[k])
+   369     39996  708728674.0  17720.0      3.4                  m_t[k] = max_val + math.log(np.sum(np.exp(somm[k] - max_val)))
+   370                                                       
+   371      9999   11494387.0   1149.6      0.1              log_m.append(m_t)
+   372                                           
+   373                                                   # Sampling part
+   374         1     185600.0 185600.0      0.0          log_p_z = np.zeros((T, self.K))
+   375         1      39503.0  39503.0      0.0          z = np.zeros(T, dtype=np.int32)
+   376                                                   
+   377                                                   # Initial state
+   378         1       2190.0   2190.0      0.0          log_p_z[0] = log_m[T-1]
+   379         1       9666.0   9666.0      0.0          max_val = np.max(log_p_z[0])
+   380         1      15282.0  15282.0      0.0          log_p_z[0] -= max_val + math.log(np.sum(np.exp(log_p_z[0] - max_val)))
+   381         1       1314.0   1314.0      0.0          probs = np.exp(log_p_z[0])
+   382         1      17247.0  17247.0      0.0          probs /= probs.sum()
+   383         1      76914.0  76914.0      0.0          z[0] = np.searchsorted(np.cumsum(probs), np.random.random())
+   384                                                   
+   385                                                   # Subsequent states
+   386     10000    4126868.0    412.7      0.0          for t in range(1, T):
+   387      9999   20547066.0   2054.9      0.1              y_hat[1:] = y[t-1]
+   388                                                       
+   389     49995   26894614.0    537.9      0.1              for k in range(self.K):
+   390     39996   25857499.0    646.5      0.1                  Q_k = Q[k]
+   391     39996  193161119.0   4829.5      0.9                  x = y[t] - np.dot(A_hat[k], y_hat)
+   392                                                           
+   393                                                           # Manual MVN computation as before
+   394     39996   16568519.0    414.3      0.1                  try:
+   395     39996  944224424.0  23608.0      4.5                      L = np.linalg.cholesky(Q_k)
+   396                                                           except:
+   397                                                               L = np.linalg.cholesky(Q_k + 1e-6 * np.eye(self.N))
+   398                                                           
+   399     39996  980195398.0  24507.3      4.7                  sol = np.linalg.solve(L, x)
+   400     39996  113317227.0   2833.2      0.5                  quad_form = np.dot(sol, sol)
+   401     39996  740264653.0  18508.5      3.5                  logdet = 2.0 * np.sum(np.log(np.diag(L)))
+   402                                                           
+   403     39996   36089937.0    902.3      0.2                  log_pdf = -0.5 * quad_form - 0.5 * logdet - half_log_2pi
+   404     39996  134446633.0   3361.5      0.6                  log_p_z[t,k] = math.log(M[z[t-1],k]) + log_pdf + log_m[T-1-t][k]
+   405                                                       
+   406                                                       # Normalize
+   407      9999  109251645.0  10926.3      0.5              max_val = np.max(log_p_z[t])
+   408      9999  172897805.0  17291.5      0.8              log_p_z[t] -= max_val + math.log(np.sum(np.exp(log_p_z[t] - max_val)))
+   409      9999   17569309.0   1757.1      0.1              probs = np.exp(log_p_z[t])
+   410      9999   59681931.0   5968.8      0.3              probs /= probs.sum()
+   411      9999  176674100.0  17669.2      0.8              z[t] = np.searchsorted(np.cumsum(probs), np.random.random())
+   412                                                   
+   413         1        172.0    172.0      0.0          return z
+

@@ -1,0 +1,205 @@
+Timer unit: 1e-09 s
+
+Total time: 0.00166667 s
+File: /home/eleonora/anaconda3/envs/py3.8test/lib/python3.8/site-packages/attractor_analysis/utils.py
+Function: loader at line 162
+
+Line #      Hits         Time  Per Hit   % Time  Line Contents
+==============================================================
+   162                                           @profile_to_logs(log_dir="logs/line_profiles")
+   163                                           def loader(attractor, formatt, save, **kwargs):
+   164                                               """Load or generate attractor data with default parameters for all attractor types.
+   165                                               
+   166                                               Args:
+   167                                                   attractor: Type of attractor ("Lorenz", "Rossler", "DoubleScroll", etc.)
+   168                                                   formatt: File format (".npy" or ".csv")
+   169                                                   save: Whether to save the generated data
+   170                                                   **kwargs: Optional parameters to override defaults
+   171                                                   
+   172                                               Returns:
+   173                                                   numpy.ndarray: Array containing the attractor data
+   174                                               """
+   175                                               # Default parameters for all attractors
+   176         1       1672.0   1672.0      0.1      defaults = {
+   177         1        774.0    774.0      0.0          "n": 1e4,          # Number of points
+   178         1       8681.0   8681.0      0.5          "x0": np.array([0.1, 0.1, 0.1]),  # Initial conditions
+   179         1        365.0    365.0      0.0          "h": 0.01,          # Time step
+   180         1        311.0    311.0      0.0          "method": "RK45",    # Integration method
+   181         1        342.0    342.0      0.0          "rtol": 1e-6,       # Relative tolerance
+   182         1        321.0    321.0      0.0          "atol": 1e-8,       # Absolute tolerance
+   183                                                   # Lorenz defaults
+   184         1        519.0    519.0      0.0          "params": [28.0, 10.0, 8/3],  # rho, sigma, beta
+   185                                                   # Rossler defaults
+   186         1        446.0    446.0      0.0          "a": 0.2, "b": 0.2, "c": 5.7,
+   187                                                   # DoubleScroll defaults
+   188         1        438.0    438.0      0.0          "r1": 1.2, "r2": 3.44, "r4": 0.193, "ir": 4.5e-05, "beta": 11.6,
+   189                                                   # MultiScroll defaults
+   190         1        448.0    448.0      0.0          "a_ms": 40.0, "b_ms": 3.0, "c_ms": 28.0,  # Different names to avoid conflict
+   191                                                   # Rabinovich-Fabrikant defaults
+   192         1        437.0    437.0      0.0          "alpha": 1.1, "gamma": 0.89
+   193                                               }
+   194                                               
+   195                                               # Update defaults with any provided kwargs
+   196         1       1433.0   1433.0      0.1      params = {**defaults, **kwargs}
+   197                                           
+   198         1        673.0    673.0      0.0      def convert_number(value):
+   199                                                   if isinstance(value, (int, float)):
+   200                                                       return value
+   201                                                   if isinstance(value, str):
+   202                                                       value = value.strip()
+   203                                                       if '/' in value:  # Handle fractions
+   204                                                           num, den = value.split('/')
+   205                                                           return float(num) / float(den)
+   206                                                       try:
+   207                                                           if 'e' in value.lower():  # Scientific notation
+   208                                                               return int(float(value))  # Convert to float first, then int
+   209                                                           if '.' in value:  # Float
+   210                                                               return float(value)
+   211                                                           return int(value)  # Plain integer
+   212                                                       except ValueError:
+   213                                                           raise ValueError(f"Cannot convert '{value}' to number")
+   214                                                   raise TypeError(f"Unsupported type {type(value)} for conversion")
+   215                                               
+   216                                               # Convert all parameters
+   217         1        384.0    384.0      0.0      try:
+   218         1       2959.0   2959.0      0.2          params["n"] = int(convert_number(params["n"]))
+   219         1      16014.0  16014.0      1.0          params["x0"] = np.array([convert_number(x) for x in params["x0"]], dtype=np.float64)
+   220         1       1920.0   1920.0      0.1          params["h"] = convert_number(params["h"])
+   221         1       1443.0   1443.0      0.1          params["rtol"] = convert_number(params["rtol"])
+   222         1       1456.0   1456.0      0.1          params["atol"] = convert_number(params["atol"])
+   223         1       5161.0   5161.0      0.3          params["params"] = [convert_number(p) for p in params["params"]]
+   224                                                   
+   225                                                   # Convert atol to array
+   226         1      18785.0  18785.0      1.1          params["atol"] = np.full(3, params["atol"], dtype=np.float64)
+   227                                               except (ValueError, TypeError) as e:
+   228                                                   raise ValueError(f"Parameter conversion error: {str(e)}") from e
+   229                                               
+   230                                               # Debug print to verify types
+   231         1      28077.0  28077.0      1.7      print("\nVerified parameter types:")
+   232         1      14547.0  14547.0      0.9      print(f"n: {type(params['n'])}, {params['n']}")
+   233         1      49549.0  49549.0      3.0      print(f"x0: {type(params['x0'])}, {params['x0'].dtype}")
+   234         1      15090.0  15090.0      0.9      print(f"h: {type(params['h'])}, {params['h']}")
+   235         1      13758.0  13758.0      0.8      print(f"rtol: {type(params['rtol'])}, {params['rtol']}")
+   236         1      32650.0  32650.0      2.0      print(f"atol: {type(params['atol'])}, {params['atol'].dtype}")
+   237         1      16474.0  16474.0      1.0      print(f"params: {[type(p) for p in params['params']]}")
+   238                                           
+   239                                               
+   240                                               # Generate filename based on parameters
+   241                                               #match attractor:
+   242         1        712.0    712.0      0.0      if attractor=="Lorenz" :
+   243                                                       name = "Lorenz_rho_%s_sigma_%s_beta_%s_x_%s_y_%s_z_%s_h_%s_method_%s_rtol_%s_atol_%s_n_%s" % (
+   244                                                           params["params"][0], params["params"][1], params["params"][2],
+   245                                                           params["x0"][0], params["x0"][1], params["x0"][2],
+   246                                                           params["h"], params["method"], params["rtol"], params["atol"], params["n"])
+   247         1        671.0    671.0      0.0      elif attractor=="Rossler":
+   248                                                       name = "Rossler_a_%s_b_%s_c_%s_x_%s_y_%s_z_%s_h_%s_method_%s_rtol_%s_atol_%s_n_%s" % (
+   249                                                           params["a"], params["b"], params["c"],
+   250                                                           params["x0"][0], params["x0"][1], params["x0"][2],
+   251                                                           params["h"], params["method"], params["rtol"], params["atol"], params["n"])
+   252         1        598.0    598.0      0.0      elif attractor=="DoubleScroll":
+   253         2       9936.0   4968.0      0.6              name = "DoubleScroll_r1_%s_r2_%s_r4_%s_ir_%s_beta_%s_x_%s_y_%s_z_%s_h_%s_n_%s" % (
+   254         1        732.0    732.0      0.0                  params["r1"], params["r2"], params["r4"],
+   255         1        569.0    569.0      0.0                  params["ir"], params["beta"],
+   256         1       2053.0   2053.0      0.1                  params["x0"][0], params["x0"][1], params["x0"][2],
+   257         1        590.0    590.0      0.0                  params["h"], params["n"])
+   258                                               elif attractor=="MultiScroll":
+   259                                                       name = "MultiScroll_a_%s_b_%s_c_%s_x_%s_y_%s_z_%s_h_%s_n_%s" % (
+   260                                                           params["a_ms"], params["b_ms"], params["c_ms"],
+   261                                                           params["x0"][0], params["x0"][1], params["x0"][2],
+   262                                                           params["h"], params["n"])
+   263                                               elif attractor=="RabinovichFabrikant":
+   264                                                       name = "RabinovichFabrikant_alpha_%s_gamma_%s_x_%s_y_%s_z_%s_h_%s_n_%s" % (
+   265                                                           params["alpha"], params["gamma"],
+   266                                                           params["x0"][0], params["x0"][1], params["x0"][2],
+   267                                                           params["h"], params["n"])
+   268                                               
+   269                                               # Get full path to data file
+   270         1      51195.0  51195.0      3.1      filepath = get_data_path(name + formatt)
+   271         1      22374.0  22374.0      1.3      print("filename:\t", filepath)
+   272                                               
+   273         1      18870.0  18870.0      1.1      if not os.path.exists(filepath):
+   274         1      12303.0  12303.0      0.7          print('file not found, proceeding with computation')
+   275         1       1994.0   1994.0      0.1          t1 = time.time()
+   276                                                   
+   277                                                   #match attractor:
+   278         1        725.0    725.0      0.0          if attractor=="Lorenz":
+   279                                                           print(f"\nDEBUG - Parameters before lorenz call:")
+   280                                                           print(f"rho type: {type(params['params'][0])}, value: {params['params'][0]}")
+   281                                                           print(f"sigma type: {type(params['params'][1])}, value: {params['params'][1]}")
+   282                                                           print(f"beta type: {type(params['params'][2])}, value: {params['params'][2]}")
+   283                                                           print(f"x0 type: {type(params['x0'])}, value: {params['x0']}")
+   284                                                           print(f"x0 dtype: {params['x0'].dtype if hasattr(params['x0'], 'dtype') else 'N/A'}")
+   285                                           
+   286                                                           dataset = rsvp_d.lorenz(
+   287                                                               params["n"], 
+   288                                                               rho=params["params"][0], 
+   289                                                               sigma=params["params"][1], 
+   290                                                               beta=params["params"][2], 
+   291                                                               x0=params["x0"], 
+   292                                                               h=params["h"], 
+   293                                                               method=params["method"], 
+   294                                                               rtol=params["rtol"], 
+   295                                                               atol=np.ones(3)*params["atol"]
+   296                                                           )
+   297         1        643.0    643.0      0.0          elif attractor=="Rossler":
+   298                                                           dataset = rsvp_d.rossler(
+   299                                                               params["n"], 
+   300                                                               a=params["a"], 
+   301                                                               b=params["b"], 
+   302                                                               c=params["c"], 
+   303                                                               x0=params["x0"], 
+   304                                                               h=params["h"], 
+   305                                                               method=params["method"], 
+   306                                                               rtol=params["rtol"], 
+   307                                                               atol=params["atol"]
+   308                                                           )
+   309         1        663.0    663.0      0.0          elif attractor=="DoubleScroll":
+   310         2    1080319.0 540159.5     64.8                  dataset = rsvp_d.doublescroll(
+   311         1        729.0    729.0      0.0                      params["n"],
+   312         1        646.0    646.0      0.0                      r1=params["r1"],
+   313         1        605.0    605.0      0.0                      r2=params["r2"],
+   314         1        644.0    644.0      0.0                      r4=params["r4"],
+   315         1        597.0    597.0      0.0                      ir=params["ir"],
+   316         1        605.0    605.0      0.0                      beta=params["beta"],
+   317         1        604.0    604.0      0.0                      x0=params["x0"],
+   318         1        605.0    605.0      0.0                      h=params["h"]
+   319                                                           )
+   320                                                   elif attractor=="MultiScroll":
+   321                                                           dataset = rsvp_d.multiscroll(
+   322                                                               params["n"],
+   323                                                               a=params["a_ms"],
+   324                                                               b=params["b_ms"],
+   325                                                               c=params["c_ms"],
+   326                                                               x0=params["x0"],
+   327                                                               h=params["h"]
+   328                                                           )
+   329                                                   elif attractor== "RabinovichFabrikant":
+   330                                                           dataset = rsvp_d.rabinovich_fabrikant(
+   331                                                               params["n"],
+   332                                                               alpha=params["alpha"],
+   333                                                               gamma=params["gamma"],
+   334                                                               x0=params["x0"],
+   335                                                               h=params["h"]
+   336                                                           )
+   337                                                   
+   338         1       1834.0   1834.0      0.1          dt = time.time() - t1
+   339         1      41158.0  41158.0      2.5          print('computation took ', dt, ' seconds.')
+   340         1       3958.0   3958.0      0.2          dataset = np.array(dataset).T
+   341                                                   
+   342         1        756.0    756.0      0.0          if save:
+   343                                                       #match formatt:
+   344         1        866.0    866.0      0.1              if formatt==".npy":
+   345         1     156963.0 156963.0      9.4                      np.save(filepath, dataset)
+   346                                                       elif formatt== ".csv":
+   347                                                               np.savetxt(filepath, dataset, delimiter=",")
+   348         1      15590.0  15590.0      0.9              print("file saved")
+   349                                               else:
+   350                                                   print("file correctly loaded")
+   351                                                   #match formatt:
+   352                                                   if formatt==".npy":
+   353                                                           dataset = np.load(filepath)
+   354                                                   elif formatt==".csv":
+   355                                                           dataset = np.loadtxt(filepath)
+   356                                               
+   357         1        433.0    433.0      0.0      return dataset
+

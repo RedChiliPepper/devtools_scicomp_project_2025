@@ -1,0 +1,79 @@
+Timer unit: 1e-09 s
+
+Total time: 0.118766 s
+File: /home/eleonora/Scrivania/sissa/exam_dev_tools/src/attractor_analysis/analysis.py
+Function: _update_parameters at line 437
+
+Line #      Hits         Time  Per Hit   % Time  Line Contents
+==============================================================
+   437                                               @profile_resources(log_dir="logs/analyzer")
+   438                                               @profile_to_logs(log_dir="logs/line_profiles")
+   439                                               def _update_parameters(self, y: np.ndarray, l: int) -> None:
+   440                                                   """Update system parameters A_hat and Q.
+   441                                                   
+   442                                                   Args:
+   443                                                       y: Observation data
+   444                                                       l: Current iteration index
+   445                                                   """
+   446         1      11344.0  11344.0      0.0          T = y.shape[0]
+   447         1      18213.0  18213.0      0.0          Y = [[] for _ in range(self.K)]
+   448         1       2336.0   2336.0      0.0          Y_bar = [[] for _ in range(self.K)]
+   449         1      24368.0  24368.0      0.0          N_k = np.zeros(self.K)
+   450                                                   
+   451                                                   # Group observations by state
+   452         5       5386.0   1077.2      0.0          for k in range(self.K):
+   453     40000   12981209.0    324.5     10.9              for t in range(1, T):
+   454     39996   33637335.0    841.0     28.3                  if self.z_inf[l+1,t] == k:
+   455      9999    9931402.0    993.2      8.4                      Y[k].append(y[t])
+   456      9999   43620062.0   4362.4     36.7                      Y_bar[k].append(np.concatenate([[1], y[t-1]]))
+   457                                                       
+   458         4      11729.0   2932.2      0.0              N_k[k] = len(Y[k])
+   459         4       6092.0   1523.0      0.0              if N_k[k] > 0:
+   460         4    4842160.0    1e+06      4.1                  Y[k] = np.array(Y[k]).T
+   461         4    5451524.0    1e+06      4.6                  Y_bar[k] = np.array(Y_bar[k]).T
+   462                                                   
+   463                                                   # Compute sufficient statistics
+   464         1      16517.0  16517.0      0.0          S_ybar_ybar = np.zeros((self.K, self.N+1, self.N+1))
+   465         1       8577.0   8577.0      0.0          S_y_ybar = np.zeros((self.K, self.N, self.N+1))
+   466         1       5133.0   5133.0      0.0          S_y_y = np.zeros((self.K, self.N, self.N))
+   467         1        818.0    818.0      0.0          S_y_given_ybar = np.zeros((self.K, self.N, self.N))
+   468                                                   
+   469         5       4651.0    930.2      0.0          for k in range(self.K):
+   470         4       6579.0   1644.8      0.0              if N_k[k] > 0:
+   471         4     183634.0  45908.5      0.2                  S_ybar_ybar[k] = Y_bar[k] @ Y_bar[k].T + self.V
+   472         4     104178.0  26044.5      0.1                  S_y_ybar[k] = Y[k] @ Y_bar[k].T + self.C @ self.V
+   473         4     129049.0  32262.2      0.1                  S_y_y[k] = Y[k] @ Y[k].T + self.C @ self.V @ self.C.T
+   474         8      13588.0   1698.5      0.0                  S_y_given_ybar[k] = (S_y_y[k] - 
+   475         8     274103.0  34262.9      0.2                                      S_y_ybar[k] @ np.linalg.inv(S_ybar_ybar[k]) @ 
+   476         4       4251.0   1062.8      0.0                                      S_y_ybar[k].T)
+   477                                                   
+   478                                                   # Sample new parameters
+   479         5       4312.0    862.4      0.0          for k in range(self.K):
+   480         4       5531.0   1382.8      0.0              if N_k[k] > 0:
+   481                                                           # Add small regularization to ensure positive definiteness
+   482         4     174952.0  43738.0      0.1                  regularization = 1e-6 * np.eye(self.N)
+   483                                           
+   484                                                           # Sample from Inverse Wishart (with regularization)
+   485         4    1723488.0 430872.0      1.5                  rv_iw = invwishart(self.nu + N_k[k], self.S + S_y_given_ybar[k] + regularization)
+   486         4    1282399.0 320599.8      1.1                  self.Q_inf[l+1,k] = rv_iw.rvs()
+   487                                                           
+   488                                                           # Sample from Matrix Normal
+   489         4     182553.0  45638.2      0.2                  mean = S_y_ybar[k] @ np.linalg.inv(S_ybar_ybar[k])
+   490         4       5785.0   1446.2      0.0                  row_cov = self.Q_inf[l+1,k]
+   491         4     102499.0  25624.8      0.1                  col_cov = np.linalg.inv(S_ybar_ybar[k])
+   492                                                           
+   493                                                           # Add regularization to column covariance
+   494         4      60581.0  15145.2      0.1                  col_cov = col_cov + 1e-6 * np.eye(col_cov.shape[0])
+   495                                                           # Sample from Matrix Normal
+   496         4    2200908.0 550227.0      1.9                  rv_mn = matrix_normal(mean, row_cov, col_cov)
+   497         4    1729033.0 432258.2      1.5                  self.A_hat_inf[l+1,k] = rv_mn.rvs()
+   498                                                       else:
+   499                                                           # Sample from priors if no data
+   500                                                           rv_iw = invwishart(self.nu, self.S)
+   501                                                           self.Q_inf[l+1,k] = rv_iw.rvs()
+   502                                                           #rv_mn = matrix_normal(self.C, self.Q_inf[l+1,k], self.V)
+   503                                                           # Ensure column covariance is positive definite
+   504                                                           col_cov = self.V + 1e-6 * np.eye(self.V.shape[0]) #col_cov = np.linalg.inv(self.V) + 1e-6 * np.eye(self.V.shape[0])
+   505                                                           rv_mn = matrix_normal(self.C, self.Q_inf[l+1,k], col_cov)
+   506                                                           self.A_hat_inf[l+1,k] = rv_mn.rvs()
+

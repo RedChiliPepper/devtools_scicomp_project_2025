@@ -1,0 +1,74 @@
+Timer unit: 1e-09 s
+
+Total time: 0.0671099 s
+File: /home/eleonora/Scrivania/sissa/exam_dev_tools/src/attractor_analysis/analysis.py
+Function: _message_passing at line 228
+
+Line #      Hits         Time  Per Hit   % Time  Line Contents
+==============================================================
+   228                                               @profile_resources(log_dir="logs/analyzer")
+   229                                               @profile_to_logs(log_dir="logs/line_profiles")
+   230                                               def _message_passing(self, 
+   231                                                                  M: np.ndarray, 
+   232                                                                  A_hat: np.ndarray, 
+   233                                                                  Q: np.ndarray, 
+   234                                                                  y: np.ndarray) -> np.ndarray:
+   235                                                   """Perform message passing to sample latent states z.
+   236                                                   
+   237                                                   Args:
+   238                                                       M: Current transition matrix
+   239                                                       A_hat: Current system matrices
+   240                                                       Q: Current noise covariance matrices
+   241                                                       y: Observation data
+   242                                                       
+   243                                                   Returns:
+   244                                                       Sampled latent states z
+   245                                                   """
+   246         1       6986.0   6986.0      0.0          T = y.shape[0]
+   247         1      38302.0  38302.0      0.1          log_m = [np.zeros(self.K)]  # log messages
+   248                                                   
+   249        50      29849.0    597.0      0.0          for t in reversed(range(1, T)):
+   250        49     463508.0   9459.3      0.7              y_hat = np.concatenate([[1], y[t-1]])
+   251        49     153386.0   3130.3      0.2              somm = np.zeros((self.K, self.K))
+   252        49      48938.0    998.7      0.1              m_t = np.zeros(self.K) # log of message at time t
+   253        98      95983.0    979.4      0.1              for k in range(self.K):
+   254        98      63983.0    652.9      0.1                  for j in range(self.K):
+   255        49   18745932.0 382570.0     27.9                      rv = multivariate_normal(np.zeros(self.N), Q[j])
+   256        49     478263.0   9760.5      0.7                      x = y[t] - np.dot(A_hat[j], y_hat) #A_hat[j] @ y_hat
+   257       147     287281.0   1954.3      0.4                      somm[k,j] = (np.log(M[k,j]) + 
+   258        49    4014908.0  81936.9      6.0                                  rv.logpdf(x) + 
+   259        49      54534.0   1112.9      0.1                                  log_m[T-1-t][j])
+   260                                           
+   261        98     120409.0   1228.7      0.2              for k in range(self.K):
+   262        49   12881340.0 262884.5     19.2                  m_t[k] = logsumexp(somm[k])
+   263                                                       
+   264        49      38969.0    795.3      0.1              log_m.append(m_t)
+   265                                           
+   266         1      11886.0  11886.0      0.0          log_p_z = np.zeros((T, self.K))
+   267         1       3546.0   3546.0      0.0          z = np.zeros(T, dtype=int)
+   268                                                   
+   269                                                   # Initial state
+   270         2       1448.0    724.0      0.0          for k in range(self.K):
+   271         1       1331.0   1331.0      0.0              log_p_z[0, k] = log_m[T-1][k]
+   272         1     170388.0 170388.0      0.3          log_p_z[0] = log_p_z[0] - logsumexp(log_p_z[0])
+   273         1       1640.0   1640.0      0.0          probs = np.exp(log_p_z[0])
+   274         1      14554.0  14554.0      0.0          probs /= probs.sum()  # Ensure probabilities sum to 1
+   275         1     110943.0 110943.0      0.2          z[0] = np.random.choice(self.K, p=probs)
+   276                                                   
+   277                                                   # Subsequent states
+   278        50      21186.0    423.7      0.0          for t in range(1, T):
+   279        49     306382.0   6252.7      0.5              y_hat = np.concatenate([[1], y[t-1]])
+   280        98      87548.0    893.3      0.1              for k in range(self.K):
+   281        49   13385599.0 273175.5     19.9                  rv = multivariate_normal(np.zeros(self.N), Q[k])
+   282        49     339760.0   6933.9      0.5                  x = y[t] - np.dot(A_hat[k], y_hat)#A_hat[k] @ y_hat
+   283       147     258536.0   1758.7      0.4                  log_p_z[t,k] = (np.log(M[z[t-1],k]) + 
+   284        49    2781487.0  56765.0      4.1                                 rv.logpdf(x) + 
+   285        49      43901.0    895.9      0.1                                 log_m[T-1-t][k])
+   286                                                       
+   287        49    9391035.0 191653.8     14.0              log_p_z[t] -= logsumexp(log_p_z[t])
+   288        49     101547.0   2072.4      0.2              probs = np.exp(log_p_z[t])
+   289        49     370235.0   7555.8      0.6              probs /= probs.sum()  # Ensure probabilities sum to 1
+   290        49    1949137.0  39778.3      2.9              z[t] = np.random.choice(self.K, p=probs)
+   291         1     235043.0 235043.0      0.4          self._log_m_cache = log_m
+   292         1        224.0    224.0      0.0          return z
+
